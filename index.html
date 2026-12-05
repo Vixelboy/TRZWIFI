@@ -4,9 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TRZ WiFi Hotspot - Masuk dengan Voucher / QRIS</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap">
   <style>
     :root {
       --bg: #ECE8FF;
@@ -776,9 +773,11 @@
   <input type="hidden" name="popup" value="true">
 </form>
 
-<!-- MikroTik CHAP Variables -->
-<input type="hidden" id="mtChapId" value="$(chap-id)">
-<input type="hidden" id="mtChapChallenge" value="$(chap-challenge)">
+<!-- MikroTik CHAP Variables (must be inside <script> so RouterOS octal escapes like \342 decode properly) -->
+<script>
+  var MT_CHAP_ID = '$(chap-id)';
+  var MT_CHAP_CHALLENGE = '$(chap-challenge)';
+</script>
 
 <div class="wrap">
   <!-- Top Bar -->
@@ -790,9 +789,14 @@
       <span>TRZ WiFi</span>
       <span class="badge-konter">TRZHSFT KONTER</span>
     </div>
-    <div class="status-pill" id="statusPill">
-      <span class="status-dot"></span>
-      <span id="statusText">Belum Terhubung</span>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div class="status-pill" id="statusPill">
+        <span class="status-dot"></span>
+        <span id="statusText">Belum Terhubung</span>
+      </div>
+      <a href="admin.html" class="status-pill" style="text-decoration:none;background:var(--sun);color:var(--dark);cursor:pointer;">
+        🔐 Admin
+      </a>
     </div>
   </header>
 
@@ -824,10 +828,12 @@
           <p class="sub">Ketik kode voucher kamu di bawah ini, lalu klik tombol aktifkan.</p>
           
           <form id="voucherForm" autocomplete="off">
-            <!-- Native MikroTik Error Alert (Server-side) -->
-            $(if error)
-            <div class="err-box" role="alert" style="margin-bottom:14px;display:block;">⚠️ $(error)</div>
-            $(endif)
+            <!-- Native MikroTik Error Alert (Server-side, hidden outside MikroTik) -->
+            <div id="mtRawError" style="display:none">
+              $(if error)
+              <div class="err-box" role="alert" style="margin-bottom:14px;display:block;">⚠️ $(error)</div>
+              $(endif)
+            </div>
 
             <label class="lbl" for="voucherInput">KODE VOUCHER</label>
             <input id="voucherInput" class="code-input" type="text" maxlength="16" placeholder="TRZ-XXXX" spellcheck="false" autocapitalize="characters" autocomplete="off" required>
@@ -873,7 +879,7 @@
 
       <div class="packs" id="packGrid">
         <!-- Pack 1 -->
-        <article class="pack-card" data-tone="sun">
+        <article class="pack-card" data-tone="sun" style="cursor:pointer" onclick="openQrisModal('1 Jam', 2000, 60)">
           <div>
             <div class="pack-name">Nongkrong</div>
             <div class="pack-dur">1 Jam</div>
@@ -888,7 +894,7 @@
         </article>
 
         <!-- Pack 2 -->
-        <article class="pack-card" data-tone="pink">
+        <article class="pack-card" data-tone="pink" style="cursor:pointer" onclick="openQrisModal('3 Jam', 5000, 180)">
           <div>
             <div class="pack-name">Ngegame</div>
             <div class="pack-dur">3 Jam</div>
@@ -903,7 +909,7 @@
         </article>
 
         <!-- Pack 3 -->
-        <article class="pack-card" data-tone="lime">
+        <article class="pack-card" data-tone="lime" style="cursor:pointer" onclick="openQrisModal('1 Hari (24 Jam)', 10000, 1440)">
           <span class="badge-pop">POPULER</span>
           <div>
             <div class="pack-name">Maraton</div>
@@ -919,7 +925,7 @@
         </article>
 
         <!-- Pack 4 -->
-        <article class="pack-card" data-tone="blue">
+        <article class="pack-card" data-tone="blue" style="cursor:pointer" onclick="openQrisModal('7 Hari (Seminggu)', 50000, 10080)">
           <div>
             <div class="pack-name">Anak Kos</div>
             <div class="pack-dur">7 Hari</div>
@@ -1025,16 +1031,39 @@
         </div>
       </div>
 
+      <div style="background:#EEF6FF;border:2px solid var(--ink);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:0.84rem;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:800;color:#0066CC;">💙 Atau Transfer DANA Langsung:</div>
+          <div style="font-family:monospace;font-size:1rem;font-weight:800;letter-spacing:0.5px;">0878-9843-7850</div>
+        </div>
+        <button class="btn ghost sm" type="button" onclick="copyDanaNumber()" style="padding:6px 12px;font-size:0.78rem;">📋 Salin No. DANA</button>
+      </div>
+
+      <div style="background:#FFF8DB;border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:0.84rem;line-height:1.45;">
+        <div style="font-weight:800;margin-bottom:4px;">📸 Instruksi Pembayaran:</div>
+        <ol style="margin:0;padding-left:18px;">
+          <li>Lakukan pembayaran <strong>sejumlah nominal yang tertera</strong> via QRIS di atas atau Transfer DANA (<code>0878-9843-7850</code>).</li>
+          <li>Pilih salah satu: <strong>Upload Bukti Pembayaran</strong> (foto / galeri) atau <strong>Beli lewat WhatsApp</strong>.</li>
+          <li>Setelah dapat kode voucher, <strong>salin</strong> lalu klik <strong>Masukkan Kode</strong> di halaman awal untuk menghubungkan WiFi.</li>
+        </ol>
+      </div>
+
+      <div id="proofPreviewBox" style="display:none;margin-bottom:12px;text-align:center;">
+        <img id="proofPreviewImg" src="" alt="Preview Bukti" style="max-height:140px;border-radius:10px;border:2px solid var(--ink);">
+        <div id="proofUploadStatus" style="font-size:0.82rem;font-weight:700;margin-top:6px;color:var(--blue);"></div>
+      </div>
+
       <div class="btn-row">
-        <!-- Verification Trigger -->
-        <button class="btn" type="button" id="btnCheckPayment" onclick="verifyPayment()">🔄 Cek Status Pembayaran</button>
-        <button class="btn sun sm" type="button" onclick="claimVoucherDirectly()" style="background:var(--sun);color:var(--dark);">
-          ⚡ Saya Sudah Bayar (Dapatkan Kode Voucher)
-        </button>
-        <a class="btn ghost sm" id="btnWhatsappConfirm" href="#" target="_blank" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
-          💬 Konfirmasi WhatsApp Kasir
+        <div class="btn" style="position:relative;overflow:hidden;background:var(--sun);color:var(--dark);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;">
+          <span>📤 Upload Bukti Pembayaran (Foto / Galeri)</span>
+          <input type="file" id="paymentProofInput" accept="image/*" onchange="handleProofUpload(this)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
+        </div>
+        <a class="btn" id="btnWhatsappConfirm" href="#" target="_blank" style="background:#25D366;color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
+          💬 Beli / Kirim Pesan lewat WhatsApp
         </a>
-        <button class="btn ghost sm" type="button" onclick="simulatePaymentSuccess()">🧪 Simulasi Bayar Berhasil (Test Mode)</button>
+        <button class="btn ghost sm" type="button" onclick="openInExternalBrowser()" style="font-size:0.78rem;">
+          🌐 Upload tidak kebuka? Buka di Chrome / Browser
+        </button>
       </div>
     </div>
 
@@ -1055,13 +1084,13 @@
           </div>
         </div>
 
-        <p style="font-size:0.9rem;font-weight:700;color:var(--muted)" id="autoConnectCountdown">
-          Menghubungkan otomatis dalam 4 detik…
+        <p style="font-size:0.9rem;font-weight:700;color:var(--muted)">
+          Salin kode voucher di atas, lalu klik tombol di bawah untuk memasukkannya di halaman awal.
         </p>
 
         <div class="btn-row" style="margin-top:16px">
-          <button class="btn" type="button" id="btnInstantConnect" onclick="doAutoConnect()">
-            ⚡ Langsung Hubungkan ke Jaringan
+          <button class="btn" type="button" onclick="goToVoucherInput()">
+            🔑 Masukkan Kode
           </button>
         </div>
       </div>
@@ -1077,6 +1106,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
 </script>
 <script src="md5.js"></script>
 <script src="vouchers.js"></script>
+<script src="supabase-config.js"></script>
 
 <script>
 (function() {
@@ -1246,15 +1276,13 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
         setTimeout(function() {
           if (isMikroTik) {
             // Real MikroTik submission
-            var chapIdEl = $('mtChapId');
-            var chapChallengeEl = $('mtChapChallenge');
-            var chapId = chapIdEl ? chapIdEl.value : '';
-            var chapChallenge = chapChallengeEl ? chapChallengeEl.value : '';
+            var chapId = (typeof MT_CHAP_ID !== 'undefined') ? MT_CHAP_ID : '';
+            var chapChallenge = (typeof MT_CHAP_CHALLENGE !== 'undefined') ? MT_CHAP_CHALLENGE : '';
 
             $('mtUsername').value = code;
 
             // Check if MikroTik RouterOS is using CHAP authentication
-            if (chapId && chapId !== '$(chap-id)' && chapId.length > 0 && typeof hexMD5 === 'function') {
+            if (chapId && chapId !== '$' + '(chap-id)' && chapId.length > 0 && typeof hexMD5 === 'function') {
               // RouterOS CHAP: password = hexMD5(chap-id + password + chap-challenge)
               $('mtPassword').value = hexMD5(chapId + code + chapChallenge);
             } else {
@@ -1304,7 +1332,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
 
   // WhatsApp confirmation message builder
   function updateWhatsappLink(packName, amount) {
-    var waNumber = '6281234567890'; // Silakan ganti dengan nomor WhatsApp Admin/Konter
+    var waNumber = '6287898437850'; // Nomor WhatsApp Admin/Konter
     var ip = $('dispIp') ? $('dispIp').textContent.trim() : '';
     var mac = $('dispMac') ? $('dispMac').textContent.trim() : '';
     var text = 'Halo Admin TRZHSFT Konter, saya sudah transfer QRIS Hotspot:%0A' +
@@ -1445,6 +1473,193 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     toast('Kode voucher ' + currentGeneratedVoucher + ' berhasil disalin!');
   }
 
+  // Copy DANA number
+  window.copyDanaNumber = function() {
+    var num = '087898437850';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(num).then(function() {
+        toast('Nomor DANA 087898437850 disalin!');
+      }).catch(function() { fallbackCopy(num); });
+    } else {
+      fallbackCopy(num);
+    }
+  };
+
+  // Supabase helpers
+  var cfg = window.TRZ_CONFIG || {};
+  var SB_URL = (cfg.SUPABASE_URL || '').replace(/\/+$/, '');
+  var SB_KEY = cfg.SUPABASE_ANON_KEY || '';
+  var SB_BUCKET = cfg.STORAGE_BUCKET || 'payment-proofs';
+  var hasSupabase = SB_URL && SB_URL.indexOf('YOUR_PROJECT_ID') === -1 && SB_KEY && SB_KEY.indexOf('YOUR_SUPABASE') === -1;
+
+  function sbHeaders(extra) {
+    return Object.assign({
+      'apikey': SB_KEY,
+      'Authorization': 'Bearer ' + SB_KEY,
+      'Content-Type': 'application/json'
+    }, extra || {});
+  }
+
+  // Load dynamic packages from Supabase (fallback to static HTML if offline/unconfigured)
+  function loadPackagesFromSupabase() {
+    if (!hasSupabase) return;
+    fetch(SB_URL + '/rest/v1/packages?active=eq.true&order=sort_order.asc,price.asc', { headers: sbHeaders() })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(list) {
+        if (!list || !list.length) return;
+        var grid = $('packGrid');
+        if (!grid) return;
+        grid.innerHTML = list.map(function(p) {
+          var tone = p.tone || 'sun';
+          var pop = p.is_popular ? '<span class="badge-pop">POPULER</span>' : '';
+          var safeDur = String(p.duration_label || '').replace(/'/g, "\\'");
+          var priceRp = 'Rp ' + Number(p.price || 0).toLocaleString('id-ID');
+          return '<article class="pack-card" data-tone="' + tone + '" style="cursor:pointer" onclick="openQrisModal(\'' + safeDur + '\',' + Number(p.price) + ',' + Number(p.minutes || 60) + ')">' +
+            pop +
+            '<div><div class="pack-name">' + p.name + '</div><div class="pack-dur">' + p.duration_label + '</div></div>' +
+            '<div class="pack-price">' + priceRp + '</div>' +
+            '<ul class="pack-features">' +
+              '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ' + (p.speed_label || 'Kecepatan Tinggi') + '</li>' +
+              '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> ' + (p.devices_label || '1 Perangkat') + '</li>' +
+              '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Unlimited Tanpa Kuota</li>' +
+            '</ul>' +
+            '<button class="btn dark" type="button" onclick="event.stopPropagation();openQrisModal(\'' + safeDur + '\',' + Number(p.price) + ',' + Number(p.minutes || 60) + ')">Beli ' + priceRp + '</button>' +
+          '</article>';
+        }).join('');
+      })
+      .catch(function() {});
+  }
+  loadPackagesFromSupabase();
+
+  // Open current page in Chrome / external browser if Android Captive Portal blocks file picker
+  window.openInExternalBrowser = function() {
+    var url = location.href;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).catch(function(){});
+    }
+    var noProto = url.replace(/^https?:\/\//, '');
+    location.href = 'intent://' + noProto + '#Intent;scheme=http;package=com.android.chrome;end';
+    toast('Membuka di Chrome… Jika tidak terbuka, tempel link di browser Chrome.');
+  };
+
+  function compressImage(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var img = new Image();
+      img.onload = function() {
+        var maxW = 900;
+        var scale = img.width > maxW ? (maxW / img.width) : 1;
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        canvas.toBlob(function(blob) { cb(blob, dataUrl); }, 'image/jpeg', 0.72);
+      };
+      img.onerror = function() { cb(file, ev.target.result); };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function uploadProofToSupabase(blob, fallbackDataUrl) {
+    if (!hasSupabase) return Promise.resolve(fallbackDataUrl || '');
+    var fileName = 'proof_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '.jpg';
+    return fetch(SB_URL + '/storage/v1/object/' + SB_BUCKET + '/' + fileName, {
+      method: 'POST',
+      headers: {
+        'apikey': SB_KEY,
+        'Authorization': 'Bearer ' + SB_KEY,
+        'Content-Type': 'image/jpeg'
+      },
+      body: blob
+    }).then(function(r) {
+      if (!r.ok) return fallbackDataUrl || '';
+      return SB_URL + '/storage/v1/object/public/' + SB_BUCKET + '/' + fileName;
+    }).catch(function() { return fallbackDataUrl || ''; });
+  }
+
+  function claimVoucherFromSupabase(amt) {
+    if (!hasSupabase) return Promise.resolve(getVoucherForPack(amt));
+    return fetch(SB_URL + '/rest/v1/vouchers?package_price=eq.' + amt + '&status=eq.available&order=id.asc&limit=1', {
+      headers: sbHeaders()
+    }).then(function(r) { return r.json(); })
+      .then(function(rows) {
+        if (!rows || !rows.length) return getVoucherForPack(amt);
+        var v = rows[0];
+        return fetch(SB_URL + '/rest/v1/vouchers?id=eq.' + v.id, {
+          method: 'PATCH',
+          headers: sbHeaders(),
+          body: JSON.stringify({ status: 'used', used_at: new Date().toISOString() })
+        }).then(function() { return v.code; });
+      }).catch(function() { return getVoucherForPack(amt); });
+  }
+
+  function saveTransactionToSupabase(packName, amt, code, proofUrl) {
+    if (!hasSupabase) return Promise.resolve();
+    var ip = $('dispIp') ? $('dispIp').textContent.trim() : '';
+    var mac = $('dispMac') ? $('dispMac').textContent.trim() : '';
+    return fetch(SB_URL + '/rest/v1/transactions', {
+      method: 'POST',
+      headers: sbHeaders(),
+      body: JSON.stringify({
+        package_name: packName,
+        amount: amt,
+        voucher_code: code,
+        ip_address: ip,
+        mac_address: mac,
+        proof_url: proofUrl || ''
+      })
+    }).catch(function(){});
+  }
+
+  // Handle payment proof screenshot/camera upload -> save to Supabase & issue voucher
+  window.handleProofUpload = function(input) {
+    if (!input || !input.files || input.files.length === 0) return;
+    var file = input.files[0];
+    var previewBox = $('proofPreviewBox');
+    var previewImg = $('proofPreviewImg');
+    var statusEl = $('proofUploadStatus');
+    if (previewBox) previewBox.style.display = 'block';
+    if (statusEl) statusEl.textContent = '⏳ Mengunggah bukti pembayaran & mengambil kode…';
+    toast('Mengunggah bukti pembayaran…');
+    clearInterval(qrisTimerInterval);
+
+    var amt = currentSelectedPack ? currentSelectedPack.amount : 2000;
+    var packName = currentSelectedPack ? currentSelectedPack.name : '1 Jam';
+
+    compressImage(file, function(blob, dataUrl) {
+      if (previewImg && dataUrl) previewImg.src = dataUrl;
+      Promise.all([
+        uploadProofToSupabase(blob, dataUrl),
+        claimVoucherFromSupabase(amt)
+      ]).then(function(res) {
+        var proofUrl = res[0];
+        var code = res[1];
+        return saveTransactionToSupabase(packName, amt, code, proofUrl).then(function() {
+          input.value = '';
+          if (previewBox) previewBox.style.display = 'none';
+          onPaymentSuccess(code);
+        });
+      }).catch(function() {
+        var code = getVoucherForPack(amt);
+        input.value = '';
+        onPaymentSuccess(code);
+      });
+    });
+  };
+
+  window.pasteVoucherAndClose = function() {
+    clearInterval(autoConnectTimer);
+    closeQrisModal();
+    if ($('voucherInput') && currentGeneratedVoucher) {
+      $('voucherInput').value = currentGeneratedVoucher;
+      $('voucherInput').focus();
+    }
+    toast('Kode ' + currentGeneratedVoucher + ' ditempel! Klik AKTIFKAN WIFI.');
+  };
+
   // Claim voucher directly when customer tapped "Saya Sudah Bayar"
   window.claimVoucherDirectly = function() {
     clearInterval(qrisTimerInterval);
@@ -1481,29 +1696,22 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     onPaymentSuccess(code);
   };
 
+  window.goToVoucherInput = function() {
+    clearInterval(autoConnectTimer);
+    closeQrisModal();
+    var vInput = $('voucherInput');
+    if (vInput) {
+      vInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      vInput.focus();
+    }
+    toast('Tempelkan kode voucher di kolom ini, lalu klik AKTIFKAN WIFI.');
+  };
+
   function onPaymentSuccess(code) {
     currentGeneratedVoucher = code;
     $('issuedVoucherCode').textContent = code;
-
-    // Otomatis isi kode ke input voucher di halaman depan
-    var vInput = $('voucherInput');
-    if (vInput) vInput.value = code;
-
     $('qrisViewScan').style.display = 'none';
     $('qrisViewSuccess').style.display = 'block';
-
-    var countdown = 5;
-    $('autoConnectCountdown').textContent = 'Menghubungkan otomatis dalam ' + countdown + ' detik…';
-    clearInterval(autoConnectTimer);
-    autoConnectTimer = setInterval(function() {
-      countdown--;
-      if (countdown <= 0) {
-        clearInterval(autoConnectTimer);
-        doAutoConnect();
-      } else {
-        $('autoConnectCountdown').textContent = 'Menghubungkan otomatis dalam ' + countdown + ' detik…';
-      }
-    }, 1000);
   }
 
   window.doAutoConnect = function() {
@@ -1525,9 +1733,14 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
 
   // Clean raw IP & MAC display if outside MikroTik
   var dispIp = $('dispIp');
-  if (dispIp && dispIp.textContent === '$(ip)') dispIp.textContent = '192.168.88.x (Demo)';
+  if (dispIp && dispIp.textContent === '$' + '(ip)') dispIp.textContent = '192.168.88.x (Demo)';
   var dispMac = $('dispMac');
-  if (dispMac && dispMac.textContent === '$(mac)') dispMac.textContent = 'A4:5E:60:XX:XX (Demo)';
+  if (dispMac && dispMac.textContent === '$' + '(mac)') dispMac.textContent = 'A4:5E:60:XX:XX (Demo)';
+
+  // Show native MikroTik error block only when running inside MikroTik
+  if (isMikroTik && $('mtRawError')) {
+    $('mtRawError').style.display = 'block';
+  }
 
   // Initial checks
   checkMikrotikError();

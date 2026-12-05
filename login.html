@@ -828,10 +828,12 @@
           <p class="sub">Ketik kode voucher kamu di bawah ini, lalu klik tombol aktifkan.</p>
           
           <form id="voucherForm" autocomplete="off">
-            <!-- Native MikroTik Error Alert (Server-side) -->
-            $(if error)
-            <div class="err-box" role="alert" style="margin-bottom:14px;display:block;">⚠️ $(error)</div>
-            $(endif)
+            <!-- Native MikroTik Error Alert (Server-side, hidden outside MikroTik) -->
+            <div id="mtRawError" style="display:none">
+              $(if error)
+              <div class="err-box" role="alert" style="margin-bottom:14px;display:block;">⚠️ $(error)</div>
+              $(endif)
+            </div>
 
             <label class="lbl" for="voucherInput">KODE VOUCHER</label>
             <input id="voucherInput" class="code-input" type="text" maxlength="16" placeholder="TRZ-XXXX" spellcheck="false" autocapitalize="characters" autocomplete="off" required>
@@ -1038,11 +1040,11 @@
       </div>
 
       <div style="background:#FFF8DB;border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:0.84rem;line-height:1.45;">
-        <div style="font-weight:800;margin-bottom:4px;">📸 Cara Bayar &amp; Ambil Kode Otomatis:</div>
+        <div style="font-weight:800;margin-bottom:4px;">📸 Instruksi Pembayaran:</div>
         <ol style="margin:0;padding-left:18px;">
-          <li>Scan QRIS di atas atau transfer DANA sesuai nominal paket.</li>
-          <li><strong>Foto langsung</strong> atau <strong>pilih Screenshot (SS)</strong> bukti pembayaran.</li>
-          <li>Setelah dikirim, <strong>kode voucher langsung keluar otomatis!</strong></li>
+          <li>Lakukan pembayaran <strong>sejumlah nominal yang tertera</strong> via QRIS di atas atau Transfer DANA (<code>0878-9843-7850</code>).</li>
+          <li>Pilih salah satu: <strong>Upload Bukti Pembayaran</strong> (foto / galeri) atau <strong>Beli lewat WhatsApp</strong>.</li>
+          <li>Setelah dapat kode voucher, <strong>salin</strong> lalu klik <strong>Masukkan Kode</strong> di halaman awal untuk menghubungkan WiFi.</li>
         </ol>
       </div>
 
@@ -1053,18 +1055,14 @@
 
       <div class="btn-row">
         <div class="btn" style="position:relative;overflow:hidden;background:var(--sun);color:var(--dark);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;">
-          <span>🖼️ Pilih Bukti dari Galeri / Media</span>
+          <span>📤 Upload Bukti Pembayaran (Foto / Galeri)</span>
           <input type="file" id="paymentProofInput" accept="image/*" onchange="handleProofUpload(this)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
         </div>
-        <div class="btn" style="position:relative;overflow:hidden;background:var(--lime);color:var(--dark);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;">
-          <span>📷 Ambil Foto Kamera Langsung</span>
-          <input type="file" id="paymentCameraInput" accept="image/*" capture="environment" onchange="handleProofUpload(this)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
-        </div>
+        <a class="btn" id="btnWhatsappConfirm" href="#" target="_blank" style="background:#25D366;color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
+          💬 Beli / Kirim Pesan lewat WhatsApp
+        </a>
         <button class="btn ghost sm" type="button" onclick="openInExternalBrowser()" style="font-size:0.78rem;">
           🌐 Upload tidak kebuka? Buka di Chrome / Browser
-        </button>
-        <button class="btn ghost sm" type="button" onclick="closeQrisModal()">
-          🔑 Sudah Punya Kode? Masukkan Voucher
         </button>
       </div>
     </div>
@@ -1086,16 +1084,13 @@
           </div>
         </div>
 
-        <p style="font-size:0.9rem;font-weight:700;color:var(--muted)" id="autoConnectCountdown">
-          Menghubungkan otomatis dalam 4 detik…
+        <p style="font-size:0.9rem;font-weight:700;color:var(--muted)">
+          Salin kode voucher di atas, lalu klik tombol di bawah untuk memasukkannya di halaman awal.
         </p>
 
         <div class="btn-row" style="margin-top:16px">
-          <button class="btn" type="button" id="btnInstantConnect" onclick="doAutoConnect()">
-            ⚡ Langsung Hubungkan ke Jaringan
-          </button>
-          <button class="btn ghost sm" type="button" onclick="pasteVoucherAndClose()">
-            📋 Tempelkan Kode ke Kolom Voucher
+          <button class="btn" type="button" onclick="goToVoucherInput()">
+            🔑 Masukkan Kode
           </button>
         </div>
       </div>
@@ -1701,29 +1696,22 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     onPaymentSuccess(code);
   };
 
+  window.goToVoucherInput = function() {
+    clearInterval(autoConnectTimer);
+    closeQrisModal();
+    var vInput = $('voucherInput');
+    if (vInput) {
+      vInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      vInput.focus();
+    }
+    toast('Tempelkan kode voucher di kolom ini, lalu klik AKTIFKAN WIFI.');
+  };
+
   function onPaymentSuccess(code) {
     currentGeneratedVoucher = code;
     $('issuedVoucherCode').textContent = code;
-
-    // Otomatis isi kode ke input voucher di halaman depan
-    var vInput = $('voucherInput');
-    if (vInput) vInput.value = code;
-
     $('qrisViewScan').style.display = 'none';
     $('qrisViewSuccess').style.display = 'block';
-
-    var countdown = 5;
-    $('autoConnectCountdown').textContent = 'Menghubungkan otomatis dalam ' + countdown + ' detik…';
-    clearInterval(autoConnectTimer);
-    autoConnectTimer = setInterval(function() {
-      countdown--;
-      if (countdown <= 0) {
-        clearInterval(autoConnectTimer);
-        doAutoConnect();
-      } else {
-        $('autoConnectCountdown').textContent = 'Menghubungkan otomatis dalam ' + countdown + ' detik…';
-      }
-    }, 1000);
   }
 
   window.doAutoConnect = function() {
@@ -1748,6 +1736,11 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
   if (dispIp && dispIp.textContent === '$' + '(ip)') dispIp.textContent = '192.168.88.x (Demo)';
   var dispMac = $('dispMac');
   if (dispMac && dispMac.textContent === '$' + '(mac)') dispMac.textContent = 'A4:5E:60:XX:XX (Demo)';
+
+  // Show native MikroTik error block only when running inside MikroTik
+  if (isMikroTik && $('mtRawError')) {
+    $('mtRawError').style.display = 'block';
+  }
 
   // Initial checks
   checkMikrotikError();
