@@ -1031,31 +1031,52 @@
         </div>
       </div>
 
-      <div style="background:#EEF6FF;border:2px solid var(--ink);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:0.84rem;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div style="background:#EEF6FF;color:#17112E;border:2px solid var(--edge);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:0.84rem;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <div>
-          <div style="font-weight:800;color:#0066CC;">💙 Atau Transfer DANA Langsung:</div>
-          <div style="font-family:monospace;font-size:1rem;font-weight:800;letter-spacing:0.5px;">0878-9843-7850</div>
+          <div style="font-weight:800;color:#0055CC;">💙 Atau Transfer DANA Langsung:</div>
+          <div style="font-family:monospace;font-size:1.05rem;font-weight:900;letter-spacing:0.5px;color:#17112E;">0878-9843-7850</div>
         </div>
-        <button class="btn ghost sm" type="button" onclick="copyDanaNumber()" style="padding:6px 12px;font-size:0.78rem;">📋 Salin No. DANA</button>
+        <button class="btn ghost sm" type="button" onclick="copyDanaNumber()" style="padding:6px 12px;font-size:0.78rem;background:#FFFFFF;color:#17112E;border-color:#17112E;">📋 Salin No. DANA</button>
       </div>
 
-      <div style="background:#FFF8DB;border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:0.84rem;line-height:1.45;">
-        <div style="font-weight:800;margin-bottom:4px;">📸 Instruksi Pembayaran:</div>
-        <ol style="margin:0;padding-left:18px;">
+      <div style="background:#FFF8DB;color:#17112E;border:2px solid var(--edge);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:0.84rem;line-height:1.45;">
+        <div style="font-weight:800;margin-bottom:4px;color:#17112E;">📸 Instruksi Pembayaran:</div>
+        <ol style="margin:0;padding-left:18px;color:#17112E;">
           <li>Lakukan pembayaran <strong>sejumlah nominal yang tertera</strong> via QRIS di atas atau Transfer DANA (<code>0878-9843-7850</code>).</li>
           <li>Pilih salah satu: <strong>Upload Bukti Pembayaran</strong> (foto / galeri) atau <strong>Beli lewat WhatsApp</strong>.</li>
           <li>Setelah dapat kode voucher, <strong>salin</strong> lalu klik <strong>Masukkan Kode</strong> di halaman awal untuk menghubungkan WiFi.</li>
         </ol>
       </div>
 
-      <div id="proofPreviewBox" style="display:none;margin-bottom:12px;text-align:center;">
-        <img id="proofPreviewImg" src="" alt="Preview Bukti" style="max-height:140px;border-radius:10px;border:2px solid var(--ink);">
-        <div id="proofUploadStatus" style="font-size:0.82rem;font-weight:700;margin-top:6px;color:var(--blue);"></div>
+      <div id="proofPreviewBox" style="display:none;margin-bottom:12px;background:var(--field);border:2px solid var(--edge);border-radius:12px;padding:12px;text-align:center;">
+        <img id="proofPreviewImg" src="" alt="Preview Bukti" style="max-height:150px;border-radius:10px;border:2px solid var(--edge);margin-bottom:10px;display:block;margin-left:auto;margin-right:auto;">
+        <button class="btn" type="button" id="btnSubmitProof" onclick="submitProofForCheck()" style="width:100%;background:var(--lime);color:var(--dark);">
+          🚀 Kirim Bukti Pembayaran
+        </button>
+      </div>
+
+      <div id="proofCheckingBox" style="display:none;margin-bottom:12px;background:var(--field);border:2px solid var(--edge);border-radius:12px;padding:14px;text-align:left;">
+        <div style="font-weight:800;margin-bottom:8px;">🔍 Sedang Memeriksa Pembayaran…</div>
+        <ul class="steps-live" id="proofCheckSteps" style="margin:0;">
+          <li><span class="tick"></span>Mengunggah bukti pembayaran…</li>
+          <li><span class="tick"></span>Mengecek kesesuaian nominal paket…</li>
+          <li><span class="tick"></span>Memverifikasi data transaksi…</li>
+        </ul>
+      </div>
+
+      <div id="proofRejectedBox" style="display:none;margin-bottom:12px;background:#FFE4E6;color:#881337;border:2px solid #E11D48;border-radius:12px;padding:14px;text-align:center;">
+        <div style="font-weight:900;font-size:1rem;margin-bottom:4px;">❌ Pembayaran Ditolak!</div>
+        <div id="proofRejectedMsg" style="font-size:0.84rem;line-height:1.4;margin-bottom:12px;">
+          Nominal pembayaran tidak sesuai dengan paket yang dipilih.
+        </div>
+        <a class="btn" id="btnWhatsappReject" href="#" target="_blank" style="background:#25D366;color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;">
+          💬 Hubungi Admin lewat WhatsApp
+        </a>
       </div>
 
       <div class="btn-row">
         <div class="btn" style="position:relative;overflow:hidden;background:var(--sun);color:var(--dark);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;">
-          <span>📤 Upload Bukti Pembayaran (Foto / Galeri)</span>
+          <span>📤 Pilih Foto / Galeri Bukti Bayar</span>
           <input type="file" id="paymentProofInput" accept="image/*" onchange="handleProofUpload(this)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;">
         </div>
         <a class="btn" id="btnWhatsappConfirm" href="#" target="_blank" style="background:#25D366;color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
@@ -1401,6 +1422,14 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
         }
       }, 1000);
 
+      // Reset proof UI state
+      pendingProofData = null;
+      if ($('proofPreviewBox')) $('proofPreviewBox').style.display = 'none';
+      if ($('proofCheckingBox')) $('proofCheckingBox').style.display = 'none';
+      if ($('proofRejectedBox')) $('proofRejectedBox').style.display = 'none';
+      if ($('proofNominalInput')) $('proofNominalInput').value = '';
+      if ($('paymentProofInput')) $('paymentProofInput').value = '';
+
       // Switch view to scan
       $('qrisViewScan').style.display = 'block';
       $('qrisViewSuccess').style.display = 'none';
@@ -1614,40 +1643,79 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     }).catch(function(){});
   }
 
-  // Handle payment proof screenshot/camera upload -> save to Supabase & issue voucher
+  var pendingProofData = null;
+
+  // Step 1: User selects image -> only show preview & Kirim button (do NOT issue code yet)
   window.handleProofUpload = function(input) {
     if (!input || !input.files || input.files.length === 0) return;
     var file = input.files[0];
-    var previewBox = $('proofPreviewBox');
-    var previewImg = $('proofPreviewImg');
-    var statusEl = $('proofUploadStatus');
-    if (previewBox) previewBox.style.display = 'block';
-    if (statusEl) statusEl.textContent = '⏳ Mengunggah bukti pembayaran & mengambil kode…';
-    toast('Mengunggah bukti pembayaran…');
-    clearInterval(qrisTimerInterval);
+    if ($('proofRejectedBox')) $('proofRejectedBox').style.display = 'none';
+    if ($('proofCheckingBox')) $('proofCheckingBox').style.display = 'none';
+    compressImage(file, function(blob, dataUrl) {
+      pendingProofData = { blob: blob, dataUrl: dataUrl };
+      if ($('proofPreviewImg') && dataUrl) $('proofPreviewImg').src = dataUrl;
+      if ($('proofPreviewBox')) $('proofPreviewBox').style.display = 'block';
+      toast('Foto siap! Klik tombol Kirim Bukti Pembayaran.');
+    });
+  };
 
+  // Step 2: User clicks "Kirim Bukti Pembayaran" -> animate checking & issue voucher
+  window.submitProofForCheck = function() {
+    if (!pendingProofData) {
+      toast('Silakan pilih foto bukti pembayaran terlebih dahulu.');
+      return;
+    }
     var amt = currentSelectedPack ? currentSelectedPack.amount : 2000;
     var packName = currentSelectedPack ? currentSelectedPack.name : '1 Jam';
 
-    compressImage(file, function(blob, dataUrl) {
-      if (previewImg && dataUrl) previewImg.src = dataUrl;
-      Promise.all([
-        uploadProofToSupabase(blob, dataUrl),
-        claimVoucherFromSupabase(amt)
-      ]).then(function(res) {
-        var proofUrl = res[0];
-        var code = res[1];
-        return saveTransactionToSupabase(packName, amt, code, proofUrl).then(function() {
-          input.value = '';
-          if (previewBox) previewBox.style.display = 'none';
-          onPaymentSuccess(code);
-        });
-      }).catch(function() {
-        var code = getVoucherForPack(amt);
-        input.value = '';
-        onPaymentSuccess(code);
-      });
-    });
+    $('proofPreviewBox').style.display = 'none';
+    $('proofRejectedBox').style.display = 'none';
+    $('proofCheckingBox').style.display = 'block';
+
+    var steps = $('proofCheckSteps').children;
+    for (var i = 0; i < steps.length; i++) {
+      steps[i].className = '';
+      steps[i].firstChild.textContent = '';
+    }
+
+    var uploadPromise = uploadProofToSupabase(pendingProofData.blob, pendingProofData.dataUrl);
+
+    var idx = 0;
+    var timer = setInterval(function() {
+      if (idx < steps.length) {
+        if (idx > 0) {
+          steps[idx - 1].className = 'done';
+          steps[idx - 1].firstChild.textContent = '✓';
+        }
+        steps[idx].className = 'run';
+        idx++;
+      } else {
+        clearInterval(timer);
+        steps[steps.length - 1].className = 'done';
+        steps[steps.length - 1].firstChild.textContent = '✓';
+
+        setTimeout(function() {
+          $('proofCheckingBox').style.display = 'none';
+          clearInterval(qrisTimerInterval);
+          Promise.all([
+            uploadPromise,
+            claimVoucherFromSupabase(amt)
+          ]).then(function(res) {
+            var proofUrl = res[0];
+            var code = res[1];
+            return saveTransactionToSupabase(packName, amt, code, proofUrl).then(function() {
+              pendingProofData = null;
+              if ($('paymentProofInput')) $('paymentProofInput').value = '';
+              onPaymentSuccess(code);
+            });
+          }).catch(function() {
+            var code = getVoucherForPack(amt);
+            pendingProofData = null;
+            onPaymentSuccess(code);
+          });
+        }, 400);
+      }
+    }, 550);
   };
 
   window.pasteVoucherAndClose = function() {
