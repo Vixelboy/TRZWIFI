@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TRZ WiFi Admin - Dashboard Voucher & Penjualan</title>
+  <style>
+    :root {
+      --bg: #ECE8FF;
+      --surface: #FFFFFF;
+      --field: #F5F2FF;
+      --ink: #17112E;
+      --muted: #5B5478;
+      --edge: #17112E;
+      --lime: #C8FF3E;
+      --pink: #FF63AE;
+      --blue: #5648F5;
+      --sun: #FFD83D;
+      --red: #FF4D4D;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.5 system-ui, -apple-system, sans-serif;
+      padding: 16px;
+    }
+    .wrap { max-width: 1140px; margin: 0 auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.3rem; }
+    .badge {
+      background: var(--sun); border: 2px solid var(--edge); border-radius: 999px;
+      padding: 3px 10px; font-size: 0.75rem; font-weight: 800;
+    }
+    .card {
+      background: var(--surface); border: 2.5px solid var(--edge);
+      border-radius: 18px; box-shadow: 5px 5px 0 var(--edge); padding: 18px;
+      margin-bottom: 18px;
+    }
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--surface); border: 2.5px solid var(--edge);
+      border-radius: 16px; box-shadow: 4px 4px 0 var(--edge); padding: 16px;
+    }
+    .stat-card.sun { background: var(--sun); }
+    .stat-card.lime { background: var(--lime); }
+    .stat-label { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+    .stat-card.sun .stat-label, .stat-card.lime .stat-label { color: var(--ink); }
+    .stat-val { font-size: 1.55rem; font-weight: 900; margin-top: 4px; }
+    .stat-sub { font-size: 0.82rem; font-weight: 600; margin-top: 2px; }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn {
+      padding: 10px 16px; border: 2.5px solid var(--edge); border-radius: 12px;
+      background: var(--surface); font-weight: 800; cursor: pointer;
+      box-shadow: 3px 3px 0 var(--edge);
+    }
+    .tab-btn.active { background: var(--lime); }
+
+    .btn {
+      padding: 9px 15px; border: 2.5px solid var(--edge); border-radius: 11px;
+      background: var(--lime); color: var(--ink); font-weight: 800; cursor: pointer;
+      box-shadow: 3px 3px 0 var(--edge); font-size: 0.88rem;
+    }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--edge); }
+    .btn.blue { background: var(--blue); color: #fff; }
+    .btn.red { background: var(--red); color: #fff; }
+    .btn.ghost { background: var(--surface); }
+    .btn.sm { padding: 5px 10px; font-size: 0.78rem; box-shadow: 2px 2px 0 var(--edge); }
+
+    input, select, textarea {
+      width: 100%; padding: 9px 12px; border: 2px solid var(--edge);
+      border-radius: 10px; background: var(--field); font: inherit; color: var(--ink);
+    }
+    label { display: block; font-size: 0.78rem; font-weight: 800; margin-bottom: 4px; text-transform: uppercase; }
+    .grid-form {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; align-items: end;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px 8px; border-bottom: 1.5px solid #E2DCF5; text-align: left; }
+    th { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+    .pill {
+      display: inline-block; padding: 2px 9px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 800; border: 1.5px solid var(--edge);
+    }
+    .pill.ok { background: var(--lime); }
+    .pill.used { background: #E5E7EB; color: #4B5563; }
+    .proof-thumb {
+      width: 44px; height: 44px; object-fit: cover; border-radius: 8px;
+      border: 2px solid var(--edge); cursor: pointer; vertical-align: middle;
+    }
+
+    .alert {
+      background: #FFF3CD; border: 2px solid var(--edge); border-radius: 12px;
+      padding: 12px 16px; margin-bottom: 16px; font-weight: 600;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(23,17,46,0.75);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal-box {
+      background: var(--surface); border: 3px solid var(--edge); border-radius: 18px;
+      max-width: 520px; width: 100%; padding: 18px; position: relative; text-align: center;
+    }
+    .modal-box img { max-width: 100%; max-height: 75vh; border-radius: 12px; border: 2px solid var(--edge); }
+    .login-box { max-width: 380px; margin: 80px auto; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-weight: 700; display: none; z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Login Gate -->
+  <div id="loginGate" class="card login-box">
+    <h2 style="margin-top:0">🔐 Admin TRZ WiFi</h2>
+    <p style="color:var(--muted);margin-bottom:14px">Masukkan akun dan password admin untuk mengelola stok voucher, harga paket, dan penjualan.</p>
+    <form id="adminLoginForm">
+      <label for="adminUser">Akun / Username</label>
+      <input type="text" id="adminUser" placeholder="Masukkan akun..." required style="margin-bottom:10px">
+      <label for="adminPass">Password</label>
+      <input type="password" id="adminPass" placeholder="Masukkan password..." required style="margin-bottom:12px">
+      <button class="btn" type="submit" style="width:100%">Masuk Dashboard</button>
+    </form>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="dashboard" style="display:none">
+    <div class="topbar">
+      <div class="brand">
+        <span>📡 TRZ WiFi Admin</span>
+        <span class="badge">SUPABASE SYNC</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost sm" type="button" onclick="loadAllData()">🔄 Refresh Data</button>
+        <a class="btn ghost sm" href="login.html" target="_blank" style="text-decoration:none">👁️ Lihat Halaman User</a>
+        <button class="btn red sm" type="button" onclick="logoutAdmin()">Keluar</button>
+      </div>
+    </div>
+
+    <div id="configWarning" class="alert" style="display:none">
+      ⚠️ <strong>Supabase belum dikonfigurasi!</strong> Edit file <code>supabase-config.js</code> dan isi <code>SUPABASE_URL</code> + <code>SUPABASE_ANON_KEY</code>, lalu jalankan <code>supabase_setup.sql</code> di SQL Editor Supabase.
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat-card lime">
+        <div class="stat-label">Penjualan Hari Ini</div>
+        <div class="stat-val" id="statTodayRp">Rp 0</div>
+        <div class="stat-sub" id="statTodayCount">0 voucher terjual</div>
+      </div>
+      <div class="stat-card sun">
+        <div class="stat-label">Total Penjualan</div>
+        <div class="stat-val" id="statTotalRp">Rp 0</div>
+        <div class="stat-sub" id="statTotalCount">0 transaksi keseluruhan</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Stok Voucher Tersedia</div>
+        <div class="stat-val" id="statStockAvail">0</div>
+        <div class="stat-sub" id="statStockBreakdown">Siap dibeli user</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Voucher Terpakai</div>
+        <div class="stat-val" id="statStockUsed">0</div>
+        <div class="stat-sub">Sudah keluar ke pembeli</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('sales', this)">💰 Penjualan &amp; Bukti Bayar</button>
+      <button class="tab-btn" onclick="switchTab('vouchers', this)">🎟️ Stok Kode Voucher</button>
+      <button class="tab-btn" onclick="switchTab('packages', this)">📦 Atur Paket &amp; Harga</button>
+    </div>
+
+    <!-- TAB 1: PENJUALAN & BUKTI BAYAR -->
+    <div id="tab-sales" class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+        <h3 style="margin:0">Riwayat Penjualan &amp; Bukti Pembayaran</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <select id="salesFilter" onchange="renderSales()" style="width:auto">
+            <option value="today">Hari Ini</option>
+            <option value="all">Semua Riwayat</option>
+          </select>
+          <input type="text" id="salesSearch" placeholder="Cari kode / paket..." oninput="renderSales()" style="width:190px">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Paket</th>
+              <th>Nominal</th>
+              <th>Kode Voucher</th>
+              <th>Perangkat (IP / MAC)</th>
+              <th>Bukti Bayar</th>
+            </tr>
+          </thead>
+          <tbody id="salesBody">
+            <tr><td colspan="6" style="text-align:center;color:var(--muted)">Memuat data…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: STOK KODE VOUCHER -->
+    <div id="tab-vouchers" class="card" style="display:none">
+      <h3 style="margin-top:0">Tambah Stok Kode Voucher</h3>
+      <form id="addVoucherForm" style="margin-bottom:20px">
+        <div class="grid-form">
+          <div>
+            <label for="vPackSelect">Pilih Paket &amp; Harga</label>
+            <select id="vPackSelect" required></select>
+          </div>
+          <div style="grid-column: span 2">
+            <label for="vCodesInput">Kode Voucher (bisa banyak sekaligus, pisah baris baru / koma)</label>
+            <textarea id="vCodesInput" rows="2" placeholder="TRZ-1A2B&#10;TRZ-3C4D&#10;TRZ-5E6F" required></textarea>
+          </div>
+          <div>
+            <button class="btn" type="submit" style="width:100%">➕ Simpan ke Stok</button>
+          </div>
+        </div>
+      </form>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+        <h3 style="margin:0">Daftar Stok Voucher</h3>
+        <div style="display:flex;gap:8px">
+          <select id="voucherStatusFilter" onchange="renderVouchers()" style="width:auto">
+            <option value="available">Tersedia</option>
+            <option value="used">Terpakai</option>
+            <option value="all">Semua</option>
+          </select>
+          <select id="voucherPriceFilter" onchange="renderVouchers()" style="width:auto">
+            <option value="all">Semua Harga</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Paket / Harga</th>
+              <th>Status</th>
+              <th>Waktu Terpakai</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="vouchersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: ATUR PAKET & HARGA -->
+    <div id="tab-packages" class="card" style="display:none">
+      <h3 style="margin-top:0" id="packFormTitle">Tambah / Edit Paket WiFi</h3>
+      <form id="packForm" style="margin-bottom:20px">
+        <input type="hidden" id="pId">
+        <div class="grid-form">
+          <div>
+            <label for="pName">Nama Paket</label>
+            <input type="text" id="pName" placeholder="Misal: Nongkrong" required>
+          </div>
+          <div>
+            <label for="pDurLabel">Durasi (Tampil)</label>
+            <input type="text" id="pDurLabel" placeholder="Misal: 1 Jam" required>
+          </div>
+          <div>
+            <label for="pMinutes">Durasi (Menit)</label>
+            <input type="number" id="pMinutes" placeholder="60" required>
+          </div>
+          <div>
+            <label for="pPrice">Harga (Rp)</label>
+            <input type="number" id="pPrice" placeholder="2000" required>
+          </div>
+          <div>
+            <label for="pSpeed">Kecepatan</label>
+            <input type="text" id="pSpeed" value="Kecepatan s/d 10 Mbps">
+          </div>
+          <div>
+            <label for="pDevices">Perangkat</label>
+            <input type="text" id="pDevices" value="1 Perangkat">
+          </div>
+          <div>
+            <label for="pTone">Warna Kartu</label>
+            <select id="pTone">
+              <option value="sun">Kuning (Sun)</option>
+              <option value="pink">Pink</option>
+              <option value="lime">Hijau (Lime)</option>
+              <option value="blue">Biru</option>
+            </select>
+          </div>
+          <div>
+            <label for="pPopular">Badge Populer?</label>
+            <select id="pPopular">
+              <option value="false">Tidak</option>
+              <option value="true">Ya (POPULER)</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn" type="submit">💾 Simpan Paket</button>
+          <button class="btn ghost" type="button" onclick="resetPackForm()">Batal / Reset</button>
+        </div>
+      </form>
+
+      <h3>Daftar Paket Aktif di Halaman User</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Durasi</th>
+              <th>Harga</th>
+              <th>Info</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="packagesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Proof Image Modal -->
+<div class="modal-bg" id="proofModal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-box">
+    <h3 style="margin-top:0">Bukti Pembayaran</h3>
+    <img id="proofModalImg" src="" alt="Bukti Pembayaran">
+    <p id="proofModalInfo" style="font-size:0.85rem;color:var(--muted);margin:10px 0"></p>
+    <button class="btn" type="button" onclick="document.getElementById('proofModal').style.display='none'">Tutup</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="supabase-config.js"></script>
+<script>
+(function() {
+  var cfg = window.TRZ_CONFIG || {};
+  var SB_URL = (cfg.SUPABASE_URL || '').replace(/\/+$/, '');
+  var SB_KEY = cfg.SUPABASE_ANON_KEY || '';
+  var ADMIN_USER = cfg.ADMIN_USERNAME || 'TRZWIFI';
+  var ADMIN_PASS = cfg.ADMIN_PASSWORD || 'Trzwifi123#';
+  var isConfigured = SB_URL && SB_URL.indexOf('YOUR_PROJECT_ID') === -1 && SB_KEY && SB_KEY.indexOf('YOUR_SUPABASE') === -1;
+
+  var state = { packages: [], vouchers: [], transactions: [] };
+
+  function $(id) { return document.getElementById(id); }
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(function() { t.style.display = 'none'; }, 3000);
+  }
+  function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+  function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function sbFetch(path, opts) {
+    opts = opts || {};
+    var headers = Object.assign({
+      'apikey': SB_KEY,
+      'Authorization': 'Bearer ' + SB_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation'
+    }, opts.headers || {});
+    return fetch(SB_URL + '/rest/v1/' + path, Object.assign({}, opts, { headers: headers }))
+      .then(function(r) {
+        if (!r.ok) return r.text().then(function(t) { throw new Error(t || r.status); });
+        return r.status === 204 ? [] : r.json();
+      });
+  }
+
+  // Auth Gate
+  function checkAuth() {
+    if (sessionStorage.getItem('trz_admin_ok') === '1') {
+      $('loginGate').style.display = 'none';
+      $('dashboard').style.display = 'block';
+      if (!isConfigured) $('configWarning').style.display = 'block';
+      else loadAllData();
+    }
+  }
+
+  $('adminLoginForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var u = ($('adminUser').value || '').trim();
+    var p = $('adminPass').value;
+    if (u === ADMIN_USER && p === ADMIN_PASS) {
+      sessionStorage.setItem('trz_admin_ok', '1');
+      checkAuth();
+    } else {
+      toast('Akun atau password salah!');
+    }
+  });
+
+  window.logoutAdmin = function() {
+    sessionStorage.removeItem('trz_admin_ok');
+    location.reload();
+  };
+
+  window.switchTab = function(name, btn) {
+    ['sales', 'vouchers', 'packages'].forEach(function(t) {
+      $('tab-' + t).style.display = (t === name) ? 'block' : 'none';
+    });
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+  };
+
+  window.loadAllData = function() {
+    if (!isConfigured) return;
+    Promise.all([
+      sbFetch('packages?order=sort_order.asc,price.asc'),
+      sbFetch('vouchers?order=created_at.desc&limit=500'),
+      sbFetch('transactions?order=created_at.desc&limit=500')
+    ]).then(function(res) {
+      state.packages = res[0] || [];
+      state.vouchers = res[1] || [];
+      state.transactions = res[2] || [];
+      renderStats();
+      renderSales();
+      renderPackageSelects();
+      renderVouchers();
+      renderPackages();
+    }).catch(function(err) {
+      toast('Gagal memuat Supabase: ' + err.message);
+    });
+  };
+
+  function isToday(iso) {
+    if (!iso) return false;
+    var d = new Date(iso);
+    var now = new Date();
+    return d.getFullYear() === now.getFullYear() &&
+           d.getMonth() === now.getMonth() &&
+           d.getDate() === now.getDate();
+  }
+
+  function renderStats() {
+    var todayTx = state.transactions.filter(function(t) { return isToday(t.created_at); });
+    var todayRp = todayTx.reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
+    var totalRp = state.transactions.reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
+    var avail = state.vouchers.filter(function(v) { return v.status === 'available'; });
+    var used = state.vouchers.filter(function(v) { return v.status === 'used'; });
+
+    $('statTodayRp').textContent = fmtRp(todayRp);
+    $('statTodayCount').textContent = todayTx.length + ' voucher terjual hari ini';
+    $('statTotalRp').textContent = fmtRp(totalRp);
+    $('statTotalCount').textContent = state.transactions.length + ' transaksi keseluruhan';
+    $('statStockAvail').textContent = avail.length;
+    $('statStockUsed').textContent = used.length;
+
+    var byPrice = {};
+    avail.forEach(function(v) { byPrice[v.package_price] = (byPrice[v.package_price] || 0) + 1; });
+    var parts = Object.keys(byPrice).sort(function(a,b){return a-b;}).map(function(p) {
+      return fmtRp(p) + ': ' + byPrice[p];
+    });
+    $('statStockBreakdown').textContent = parts.length ? parts.join(' • ') : 'Stok kosong';
+  }
+
+  window.renderSales = function() {
+    var filter = $('salesFilter').value;
+    var q = ($('salesSearch').value || '').toLowerCase();
+    var list = state.transactions.filter(function(t) {
+      if (filter === 'today' && !isToday(t.created_at)) return false;
+      if (q && (t.voucher_code || '').toLowerCase().indexOf(q) === -1 &&
+               (t.package_name || '').toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    var body = $('salesBody');
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted)">Belum ada data penjualan.</td></tr>';
+      return;
+    }
+    body.innerHTML = list.map(function(t) {
+      var dt = new Date(t.created_at).toLocaleString('id-ID');
+      var proofHtml = t.proof_url
+        ? '<img class="proof-thumb" src="' + esc(t.proof_url) + '" onclick="showProof(\'' + esc(t.proof_url) + '\', \'' + esc(t.package_name + ' - ' + t.voucher_code) + '\')">'
+        : '<span style="color:var(--muted)">Tanpa foto</span>';
+      return '<tr>' +
+        '<td>' + esc(dt) + '</td>' +
+        '<td><strong>' + esc(t.package_name) + '</strong></td>' +
+        '<td>' + fmtRp(t.amount) + '</td>' +
+        '<td><code>' + esc(t.voucher_code) + '</code></td>' +
+        '<td style="font-size:0.78rem">' + esc(t.ip_address) + '<br>' + esc(t.mac_address) + '</td>' +
+        '<td>' + proofHtml + '</td>' +
+      '</tr>';
+    }).join('');
+  };
+
+  window.showProof = function(url, info) {
+    $('proofModalImg').src = url;
+    $('proofModalInfo').textContent = info;
+    $('proofModal').style.display = 'flex';
+  };
+
+  function renderPackageSelects() {
+    var sel = $('vPackSelect');
+    var pFilter = $('voucherPriceFilter');
+    sel.innerHTML = state.packages.map(function(p) {
+      return '<option value="' + p.price + '" data-name="' + esc(p.duration_label) + '">' +
+        esc(p.name + ' (' + p.duration_label + ') - ' + fmtRp(p.price)) + '</option>';
+    }).join('');
+    pFilter.innerHTML = '<option value="all">Semua Harga</option>' + state.packages.map(function(p) {
+      return '<option value="' + p.price + '">' + fmtRp(p.price) + ' (' + esc(p.duration_label) + ')</option>';
+    }).join('');
+  }
+
+  $('addVoucherForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    if (!isConfigured) return toast('Konfigurasi Supabase dulu!');
+    var sel = $('vPackSelect');
+    var price = Number(sel.value);
+    var pName = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].getAttribute('data-name') : '';
+    var raw = $('vCodesInput').value;
+    var codes = raw.split(/[\n,;]+/).map(function(c) { return c.trim().toUpperCase(); }).filter(Boolean);
+    if (!codes.length) return;
+    var rows = codes.map(function(c) {
+      return { code: c, package_price: price, package_name: pName, status: 'available' };
+    });
+    sbFetch('vouchers', { method: 'POST', body: JSON.stringify(rows) })
+      .then(function() {
+        $('vCodesInput').value = '';
+        toast(rows.length + ' kode voucher berhasil ditambahkan!');
+        loadAllData();
+      })
+      .catch(function(err) { toast('Gagal tambah voucher: ' + err.message); });
+  });
+
+  window.renderVouchers = function() {
+    var st = $('voucherStatusFilter').value;
+    var pr = $('voucherPriceFilter').value;
+    var list = state.vouchers.filter(function(v) {
+      if (st !== 'all' && v.status !== st) return false;
+      if (pr !== 'all' && String(v.package_price) !== pr) return false;
+      return true;
+    });
+    var body = $('vouchersBody');
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted)">Tidak ada kode voucher.</td></tr>';
+      return;
+    }
+    body.innerHTML = list.map(function(v) {
+      var badge = v.status === 'available'
+        ? '<span class="pill ok">Tersedia</span>'
+        : '<span class="pill used">Terpakai</span>';
+      var usedAt = v.used_at ? new Date(v.used_at).toLocaleString('id-ID') : '-';
+      return '<tr>' +
+        '<td><code><strong>' + esc(v.code) + '</strong></code></td>' +
+        '<td>' + esc(v.package_name || '') + ' (' + fmtRp(v.package_price) + ')</td>' +
+        '<td>' + badge + '</td>' +
+        '<td>' + esc(usedAt) + '</td>' +
+        '<td><button class="btn red sm" type="button" onclick="deleteVoucher(' + v.id + ')">Hapus</button></td>' +
+      '</tr>';
+    }).join('');
+  };
+
+  window.deleteVoucher = function(id) {
+    if (!confirm('Hapus kode voucher ini?')) return;
+    sbFetch('vouchers?id=eq.' + id, { method: 'DELETE' })
+      .then(function() { toast('Voucher dihapus.'); loadAllData(); })
+      .catch(function(err) { toast('Gagal: ' + err.message); });
+  };
+
+  // Packages
+  $('packForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    if (!isConfigured) return toast('Konfigurasi Supabase dulu!');
+    var id = $('pId').value;
+    var payload = {
+      name: $('pName').value.trim(),
+      duration_label: $('pDurLabel').value.trim(),
+      minutes: Number($('pMinutes').value),
+      price: Number($('pPrice').value),
+      speed_label: $('pSpeed').value.trim(),
+      devices_label: $('pDevices').value.trim(),
+      tone: $('pTone').value,
+      is_popular: $('pPopular').value === 'true',
+      active: true
+    };
+    var req = id
+      ? sbFetch('packages?id=eq.' + id, { method: 'PATCH', body: JSON.stringify(payload) })
+      : sbFetch('packages', { method: 'POST', body: JSON.stringify(payload) });
+    req.then(function() {
+      resetPackForm();
+      toast('Paket berhasil disimpan!');
+      loadAllData();
+    }).catch(function(err) { toast('Gagal simpan paket: ' + err.message); });
+  });
+
+  window.editPackage = function(id) {
+    var p = state.packages.find(function(x) { return x.id === id; });
+    if (!p) return;
+    $('pId').value = p.id;
+    $('pName').value = p.name;
+    $('pDurLabel').value = p.duration_label;
+    $('pMinutes').value = p.minutes;
+    $('pPrice').value = p.price;
+    $('pSpeed').value = p.speed_label || '';
+    $('pDevices').value = p.devices_label || '';
+    $('pTone').value = p.tone || 'sun';
+    $('pPopular').value = p.is_popular ? 'true' : 'false';
+    $('packFormTitle').textContent = 'Edit Paket: ' + p.name;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.resetPackForm = function() {
+    $('packForm').reset();
+    $('pId').value = '';
+    $('packFormTitle').textContent = 'Tambah / Edit Paket WiFi';
+  };
+
+  window.togglePackage = function(id, active) {
+    sbFetch('packages?id=eq.' + id, { method: 'PATCH', body: JSON.stringify({ active: !active }) })
+      .then(function() { loadAllData(); });
+  };
+
+  window.deletePackage = function(id) {
+    if (!confirm('Hapus paket ini?')) return;
+    sbFetch('packages?id=eq.' + id, { method: 'DELETE' })
+      .then(function() { toast('Paket dihapus.'); loadAllData(); });
+  };
+
+  function renderPackages() {
+    var body = $('packagesBody');
+    body.innerHTML = state.packages.map(function(p) {
+      var st = p.active ? '<span class="pill ok">Aktif</span>' : '<span class="pill used">Nonaktif</span>';
+      return '<tr>' +
+        '<td><strong>' + esc(p.name) + '</strong>' + (p.is_popular ? ' ⭐' : '') + '</td>' +
+        '<td>' + esc(p.duration_label) + ' (' + p.minutes + ' mnt)</td>' +
+        '<td><strong>' + fmtRp(p.price) + '</strong></td>' +
+        '<td style="font-size:0.78rem">' + esc(p.speed_label) + '<br>' + esc(p.devices_label) + '</td>' +
+        '<td>' + st + '</td>' +
+        '<td style="display:flex;gap:6px;flex-wrap:wrap">' +
+          '<button class="btn blue sm" type="button" onclick="editPackage(' + p.id + ')">Edit</button>' +
+          '<button class="btn ghost sm" type="button" onclick="togglePackage(' + p.id + ',' + !!p.active + ')">' + (p.active ? 'Nonaktifkan' : 'Aktifkan') + '</button>' +
+          '<button class="btn red sm" type="button" onclick="deletePackage(' + p.id + ')">Hapus</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  checkAuth();
+})();
+</script>
+</body>
+</html>

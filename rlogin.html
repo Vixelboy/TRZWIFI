@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="refresh" content="0; url=$(link-login)">
+  <meta http-equiv="pragma" content="no-cache">
+  <meta http-equiv="expires" content="-1">
+  <title>Mengalihkan ke Login…</title>
+</head>
+<body>
+  <script>
+    var loginUrl = '$(link-login)';
+    if (loginUrl && loginUrl.indexOf('link-login') === -1) {
+      location.href = loginUrl;
+    } else {
+      location.href = 'login.html';
+    }
+  </script>
+</body>
+</html>
